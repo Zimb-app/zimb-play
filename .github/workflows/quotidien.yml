@@ -40,6 +40,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install pillow   # images légères (WebP) : zimb_images.py
+
       - name: Vérifier les clés
         run: |
           for v in SUPABASE_SECRET_KEY IGDB_CLIENT_ID IGDB_CLIENT_SECRET; do

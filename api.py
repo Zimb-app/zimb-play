@@ -13,6 +13,7 @@ import json, os
 import shutil
 
 import zimb_db    # base commune zimb (Supabase) : révisions, journal, fichiers de l'API
+import zimb_images  # versions légères (WebP) des icônes, bannières et captures : details.images
 import fiches     # un endpoint et une page par jeu
 import videos     # bandes-annonces (Play Store, IGDB)
 from datetime import datetime, timedelta, timezone
@@ -65,6 +66,23 @@ def element(j):
             "dispo_nc_depuis": j.get("dispo_depuis"),
         },
     }
+
+
+def variantes_images(e):
+    """Images légères hébergées dans le bucket « images » de la base zimb (details.images) : icône 480 × 480 et
+    bannière 1024 px des jeux Android ; jeux PC : la première capture (1920 × 1080), sinon l'image du jeu,
+    recadrée au carré en 480 px. Les captures restent chez les boutiques."""
+    d, V = e["details"], zimb_images.Variante
+    if d.get("plateforme") == "Android":
+        out = []
+        if (e.get("image") or "").endswith("=w256-h256"):
+            out.append(V("carre", "icone-480.webp", e["image"][:-len("=w256-h256")] + "=w512-h512", 480, 480))
+        if d.get("banniere"):
+            out.append(V("paysage", "banniere-1024.webp", d["banniere"], 1024))
+        return out
+    caps = d.get("captures") or []
+    source = caps[0].replace(".600x338.", ".1920x1080.") if caps else e.get("image")
+    return [V("carre", "carre-480.webp", source, 480, 480)] if source else []
 
 
 def element_offert(o):
@@ -334,6 +352,12 @@ def ecrire(donnees=None):
     elements = uniques
     medias_et_actions(elements)
     fiches.preparer(elements, SITE)
+    # images légères envoyées dans le bucket (seulement celles qui ont changé) ; celles des jeux sortis du
+    # catalogue en sont retirées
+    images = zimb_images.appliquer("play", {fiches.slug(e["id"]): variantes_images(e) for e in elements})
+    for e in elements:
+        if images.get(fiches.slug(e["id"])):
+            e["details"]["images"] = images[fiches.slug(e["id"])]
     catalogue = {"version": 1, "projet": "play", "maj": maj, "elements": elements}
     index = {
         "version": 1,

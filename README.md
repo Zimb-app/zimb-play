@@ -18,6 +18,7 @@ fetch_play.py ── IGDB (dates de sortie Android, phases de test) ─┐
 | `promos.py` | Baisses de prix Steam avec leur période → `promos_pc.json`. |
 | `api.py` | Construit le site dans `_site/` : API `api/v1/` (contrat commun zimb, révisions par la base), fiches `f/`, page et données. |
 | `zimb_db.py`, `zimb_etat.py` | Base commune zimb (Supabase) : publication du catalogue ; fichiers d'état des relevés. |
+| `zimb_images.py` | Images légères (WebP) dans le bucket `images` de la base zimb : `details.images` (voir plus bas). |
 | `.github/workflows/quotidien.yml` | Chaque jour à 06:41 (NC) : Android, Steam, site. |
 | `.github/workflows/offres.yml` | Toutes les 6 heures, et à chaque push : jeux offerts, promos, site. Même groupe de concurrence. |
 | `igdb.env` | Identifiants IGDB pour un lancement local. **Jamais versionné** (`.gitignore`). |
@@ -95,3 +96,17 @@ sur GitHub Pages par le workflow ; `etat_jeux.json` et le cache des vidéos ne s
 
 Lancement local : `python fetch_play.py` (lit `igdb.env`). Variables facultatives : `PAYS` (NC),
 `JOURS_RECENTS` (60), `JOURS_TEST` (365), `PAUSE` entre deux requêtes Play Store (0,4 s).
+
+## Images légères (application Zimb)
+
+Les images du Play Store sont des PNG lourds (icône 512 px ≈ 350 Ko, bannière ≈ 900 Ko). `api.py` en dépose une
+version WebP dans le bucket public `images` de la base zimb et la donne dans `details.images` :
+
+| Clé | Jeux Android | Jeux PC |
+|---|---|---|
+| `carre` | icône 480 × 480 (`play/<slug>/icone-480.webp`, ≈ 25 Ko) | première capture (1920 × 1080), sinon l'image du jeu, recadrée au carré en 480 px (`carre-480.webp`, ≈ 20 Ko) |
+| `paysage` | bannière 1024 px de large (`banniere-1024.webp`, ≈ 70 Ko) | — |
+
+Une image n'est envoyée que si elle a changé (adresse source puis empreinte de l'original, état `play/images` de la
+base) ; le paramètre `?v=` de l'adresse change avec elle. Les images des jeux sortis du catalogue sont retirées du
+bucket à chaque relevé. Les captures restent chez les boutiques.

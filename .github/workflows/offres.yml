@@ -41,6 +41,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install pillow   # images légères (WebP) : zimb_images.py
+
       - name: Vérifier la clé Supabase
         run: |
           if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "::error::Secret SUPABASE_SECRET_KEY absent"; exit 1; fi
