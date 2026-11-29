@@ -26,7 +26,6 @@ env:
   PAYS: NC
   PYTHONIOENCODING: utf-8
   ETAT: jeux_nc.json etat_jeux.json sorties_pc.json offerts.json promos_pc.json videos_jeux.json
-  AMORCE: https://raw.githubusercontent.com/Zimb/zimb-play/main
 
 jobs:
   releve:
