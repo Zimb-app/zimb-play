@@ -1,0 +1,74 @@
+name: Relevé quotidien (Android, Steam)
+
+# Chaque matin à 06:41 (Nouméa) : jeux Android vérifiés sur le Play Store NC, sorties Steam de la semaine.
+# L'état des relevés vit dans la base commune zimb (Supabase) ; le site est construit dans _site/ et mis en
+# ligne sur GitHub Pages. Aucune donnée n'est commitée.
+on:
+  schedule:
+    - cron: "41 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: releve-jeux   # le même groupe que le relevé des offres : un seul à la fois
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: https://tsjehdeifdpdzyzzdhup.supabase.co
+  SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+  IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+  IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+  PAYS: NC
+  PYTHONIOENCODING: utf-8
+  ETAT: jeux_nc.json etat_jeux.json sorties_pc.json offerts.json promos_pc.json videos_jeux.json
+  # migration : reprise unique de l'état de l'ancien dépôt (à retirer quand il sera supprimé)
+  AMORCE: https://raw.githubusercontent.com/Zimb/zimb-play/main
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Vérifier les clés
+        run: |
+          for v in SUPABASE_SECRET_KEY IGDB_CLIENT_ID IGDB_CLIENT_SECRET; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v absent (secrets de l'organisation Zimb-app)"; exit 1; fi
+          done
+
+      - name: Récupérer l'état (base zimb)
+        run: python zimb_etat.py telecharger play $ETAT
+
+      - name: Relever les jeux Android et vérifier la disponibilité en NC
+        run: python fetch_play.py
+
+      - name: Relever les sorties PC de la semaine sur Steam
+        # Steam injoignable : on garde la liste de la veille, le relevé Android est publié quand même
+        run: python steam.py || echo "::warning::Sorties Steam non relevées"
+
+      - name: Écrire l'API et les fiches, construire le site
+        run: python api.py
+
+      - name: Enregistrer l'état (base zimb)
+        run: python zimb_etat.py envoyer play $ETAT
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4

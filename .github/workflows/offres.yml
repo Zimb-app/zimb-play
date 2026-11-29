@@ -1,0 +1,71 @@
+name: Relevé des offres PC (offerts, promos)
+
+# Toutes les 6 heures : jeux PC offerts (Epic, Steam) et baisses de prix Steam, puis le site complet est
+# reconstruit et mis en ligne. Un changement de code (push) reconstruit aussi le site.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: releve-jeux
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: https://tsjehdeifdpdzyzzdhup.supabase.co
+  SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+  IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+  IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+  PAYS: NC
+  PYTHONIOENCODING: utf-8
+  ETAT: jeux_nc.json etat_jeux.json sorties_pc.json offerts.json promos_pc.json videos_jeux.json
+  AMORCE: https://raw.githubusercontent.com/Zimb/zimb-play/main
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Vérifier la clé Supabase
+        run: |
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "::error::Secret SUPABASE_SECRET_KEY absent"; exit 1; fi
+
+      - name: Récupérer l'état (base zimb)
+        run: python zimb_etat.py telecharger play $ETAT
+
+      - name: Relever les jeux offerts
+        run: python offerts.py
+
+      - name: Relever les baisses de prix Steam
+        run: python promos.py || echo "::warning::Promotions Steam non relevées"
+
+      - name: Écrire l'API et les fiches, construire le site
+        run: python api.py
+
+      - name: Enregistrer l'état (base zimb)
+        run: python zimb_etat.py envoyer play $ETAT
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4

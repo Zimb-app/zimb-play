@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jeux NC</title>
+<meta name="theme-color" content="#FFFCF0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100F0F" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Jeux Android en accès anticipé et nouveautés vérifiés pour la Nouvelle-Calédonie, sorties PC de la semaine sur Steam et jeux PC offerts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* Même maquette que tv.zimb.app : un programme imprimé, filets noirs, colonne de marge, barre d'état. */
+:root {
+  --paper: #FFFCF0; --ink: #100F0F; --grey: #6F6E69; --faint: #E6E4D9;
+  --red: #AF3029; --green: #66800B; --ochre: #AD8301; --blue: #205EA6; --purple: #5E409D;
+  --serif: "EB Garamond", "Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
+    --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE; --purple: #8B7EC8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
+  --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE; --purple: #8B7EC8;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* fond aussi sur html : sinon, quand la barre d'adresse du téléphone se replie ou que la page rebondit, la zone sous la barre d'état apparaît en blanc */
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.45 var(--serif); font-variant-numeric: oldstyle-nums; padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+header .wrap { padding-block: 26px 0; }
+.kicker { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; font-size: .72rem; }
+.kicker a { text-decoration: none; border-bottom: 1px solid var(--faint); }
+.kicker a:hover { border-bottom-color: var(--ink); }
+h1 { margin: 0 0 0 -.05em; font-weight: 400; text-transform: uppercase; line-height: .95; letter-spacing: -.01em; font-size: clamp(2.6rem, 1.2rem + 5.6vw, 5.6rem); overflow-wrap: anywhere; }
+.titre-plat { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.plats { display: flex; border: 2px solid var(--ink); margin-bottom: .35em; }
+.plat-b { text-transform: uppercase; letter-spacing: 1px; font-size: .95rem; padding: 8px 18px 6px; color: var(--ink); min-height: 44px; }
+.plat-b + .plat-b { border-left: 2px solid var(--ink); }
+.plat-b[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.plat-b .n { font-family: var(--mono); font-size: .72rem; letter-spacing: 0; margin-left: 4px; }
+.meta { margin: 14px 0 0; font-style: italic; color: var(--grey); font-size: 1rem; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.meta b { font-weight: 400; font-style: normal; color: var(--ink); }
+
+.controls { position: sticky; top: 0; z-index: 8; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.controls .wrap { display: grid; gap: 6px; padding-block: 8px; }
+/* éléments de grille : sans min-width 0, ils gardent la largeur de leur contenu et débordent sur téléphone */
+.controls .wrap > *, .fpanel > * { min-width: 0; }
+.row1 { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; }
+.tabs { display: flex; flex-wrap: wrap; }
+.tab { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; color: var(--grey); padding-bottom: 2px; }
+.tab:not(:last-child)::after { content: "|"; color: var(--grey); margin: 0 .7em; display: inline-block; }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab .lbl { background: linear-gradient(currentColor, currentColor) no-repeat 50% 100% / 0 2px; transition: background-size .25s ease; padding-bottom: 2px; }
+.tab[aria-selected="true"] .lbl, .tab:hover .lbl { background-size: 100% 2px; }
+.tab .n { font-family: var(--mono); font-size: .78rem; letter-spacing: 0; }
+.search { flex: 0 1 340px; display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--ink); min-width: 0; }
+.search label { color: var(--grey); }
+.search input { flex: 1; min-width: 0; border: 0; background: none; padding: 3px 0; font-size: 1rem; font-style: italic; outline: none; }
+.frow { display: flex; flex-wrap: wrap; gap: 2px 28px; align-items: baseline; }
+.fgroup { display: flex; flex-wrap: wrap; gap: 0 2px; align-items: baseline; min-width: 0; }
+.fgroup > .k { color: var(--grey); margin-right: 8px; }
+.opt { text-transform: uppercase; letter-spacing: 1px; font-size: .74rem; color: var(--grey); padding: 1px 0; }
+.opt:not(:last-child)::after { content: "|"; margin: 0 .55em; color: var(--faint); }
+.opt:hover, .opt[aria-pressed="true"] { color: var(--ink); }
+.opt[aria-pressed="true"] .l { text-decoration: underline 2px; text-underline-offset: 4px; }
+.opt .c { font-family: var(--mono); letter-spacing: 0; font-size: .68rem; }
+.fgroup select { appearance: none; -webkit-appearance: none; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 0 14px 0 0; font-size: .74rem; text-transform: uppercase; letter-spacing: 1px; max-width: 220px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 4px 4px; background-position: calc(100% - 6px) 55%, calc(100% - 2px) 55%; background-repeat: no-repeat;
+  background-color: var(--paper); color: var(--ink); }
+/* la liste déroulante est dessinée par le système : on lui impose les couleurs du thème */
+.styles { display: flex; flex-wrap: wrap; gap: 2px 0; align-items: baseline; }
+.styles > .k { color: var(--grey); margin-right: 8px; }
+.styles .opt .c { margin-left: 2px; }
+.styles .raz { font-style: italic; font-size: .85rem; color: var(--grey); margin-left: 10px; border-bottom: 1px dotted var(--grey); }
+.tagl { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: 1px; color: var(--grey); }
+.tagl button { color: inherit; text-transform: inherit; letter-spacing: inherit; font-size: inherit; }
+.tagl button:hover, .tagl button.on { color: var(--ink); text-decoration: underline 1px; text-underline-offset: 3px; }
+.tagl button + button::before { content: "·"; margin: 0 .5em; color: var(--grey); display: inline-block; text-decoration: none; }
+.styles.ferme .opt:nth-of-type(n+9):not([aria-pressed="true"]) { display: none; }
+.styles .plus { font-style: italic; font-size: .85rem; color: var(--grey); margin-left: 10px; border-bottom: 1px dotted var(--grey); }
+.fgroup select option { background-color: var(--paper); color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 1rem; }
+
+main .wrap { padding-block: 0 36px; }
+.prog { display: grid; grid-template-columns: 1fr 1fr; }
+.entry { display: grid; grid-template-columns: 96px minmax(0, 1fr) 96px; gap: 0 18px; padding: 20px 0; border-bottom: 1px solid var(--ink); min-width: 0; }
+@media (min-width: 861px) {
+  .prog > .entry:nth-child(even) { padding-left: 22px; }
+  .prog > .entry:nth-child(odd) { padding-right: 22px; border-right: 1px solid var(--ink); }
+}
+.icon { width: 96px; height: 96px; border-radius: 22%; overflow: hidden; background: var(--faint); border: 1px solid var(--faint); display: grid; place-items: center; text-transform: uppercase; font-size: 1.6rem; color: var(--grey); }
+.icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.entry .text { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.eyebrow { text-transform: uppercase; letter-spacing: 1px; font-size: .7rem; color: var(--grey); }
+.eyebrow .ph { color: var(--purple); }
+.eyebrow .ph.sortie { color: var(--blue); }
+.eyebrow .why { text-transform: none; letter-spacing: 0; font-style: italic; font-size: .85rem; }
+.t { margin: 0; font-weight: 400; font-size: 1.6rem; line-height: 1.04; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.t a { text-decoration: none; }
+.t a:hover { text-decoration: underline 1px; }
+.sub { margin: 0; font-style: italic; color: var(--grey); font-size: .98rem; }
+.resume { margin: 2px 0 0; max-width: 40em; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.open .resume { -webkit-line-clamp: unset; white-space: pre-line; }
+.more { align-self: flex-start; font-style: italic; border-bottom: .15em dotted var(--ink); line-height: 1.15; font-size: .95rem; }
+.shots { display: none; gap: 8px; overflow-x: auto; margin-top: 6px; scrollbar-width: thin; }
+.open .shots { display: flex; }
+.shots img { height: 180px; width: auto; border: 1px solid var(--faint); }
+.links { margin: 6px 0 0; font-size: .74rem; text-transform: uppercase; letter-spacing: 1px; }
+.links a { text-decoration: none; border-bottom: 1px solid var(--faint); }
+.links a:hover { border-bottom-color: var(--ink); }
+.links a + a::before { content: "·"; margin: 0 .6em; color: var(--grey); display: inline-block; }
+.margin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.note { font-family: var(--mono); font-size: .9rem; }
+.small { font-size: .82rem; color: var(--grey); font-style: italic; line-height: 1.2; }
+.stamp { display: inline-block; border: 1px solid currentColor; padding: 1px 5px 0; text-transform: uppercase; letter-spacing: 1px; font-size: .64rem; line-height: 1.5; white-space: nowrap; }
+.s-ok { color: var(--green); } .s-ko { color: var(--red); } .s-wait { color: var(--ochre); }
+
+.more-row { grid-column: 1 / -1; padding: 24px 0 4px; text-align: center; }
+.btn { border: 1px solid var(--ink); padding: 8px 18px 7px; text-transform: uppercase; letter-spacing: 1px; font-size: .78rem; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.empty { grid-column: 1 / -1; padding: 56px 0 64px; border-bottom: 2px solid var(--ink); max-width: 40em; }
+.empty h2 { margin: 0 0 10px; font-weight: 400; font-size: clamp(2rem, 1.2rem + 3vw, 3.2rem); line-height: .98; text-transform: uppercase; }
+.empty p { margin: 0; font-style: italic; color: var(--grey); }
+
+footer .wrap { padding-block: 18px 30px; font-size: .95rem; color: var(--grey); display: grid; gap: 6px; }
+footer p { margin: 0; max-width: 46em; }
+.status { position: fixed; left: 0; right: 0; bottom: 0; box-shadow: 0 40px 0 var(--paper); z-index: 9; background: var(--paper); border-top: 2px solid var(--ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.status .wrap { overflow-x: auto; white-space: nowrap; padding-block: 7px; font-size: .9rem; scrollbar-width: none; }
+.status b { font-weight: 400; font-family: var(--mono); font-size: .8rem; }
+.status .sep { color: var(--grey); margin: 0 .5em; }
+.status .lab { text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey); margin-right: .5em; }
+
+.fpanel { display: grid; gap: 6px; }
+.tab .court { display: none; }
+@media (max-width: 600px) { .tab .court { display: inline; } .tab .long { display: none; } .tab .n { display: none; } }
+.ftoggle { display: none; text-transform: uppercase; letter-spacing: 1px; font-size: .74rem; border: 1px solid var(--ink); padding: 3px 10px 2px; white-space: nowrap; }
+.ftoggle[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+.ftoggle .num { letter-spacing: 0; }
+@media (max-width: 860px) { .prog { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  header .wrap { padding-block: 18px 0; }
+  .row1 { flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; font-size: .86rem; letter-spacing: 0; text-transform: none; }
+  .tab:not(:last-child)::after { margin: 0 .28em; }
+  .row1 { gap: 6px; }
+  .ftoggle { padding: 4px 7px 3px; letter-spacing: .5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; min-height: 32px; box-sizing: border-box; }
+  .ftoggle .ft-l { display: none; }
+  .ftoggle { display: inline-block; margin-left: auto; }
+  .fpanel { display: none; max-height: 60vh; overflow-y: auto; padding-bottom: 4px; }
+  .controls.ouvert .fpanel { display: grid; }
+  .tab { font-size: .92rem; }
+  .tab:not(:last-child)::after { margin: 0 .45em; }
+  .search { flex-basis: auto; }
+  .frow { gap: 4px 18px; }
+  .entry { grid-template-columns: 64px minmax(0, 1fr); gap: 0 14px; padding: 16px 0; }
+  .icon { width: 64px; height: 64px; grid-row: 1 / span 2; }
+  .entry .margin { grid-column: 2; grid-row: 1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 4px 10px; margin: 0 0 6px; text-align: left; }
+  .entry .text { grid-column: 2; }
+  .t { font-size: 1.4rem; }
+  .shots img { height: 140px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker"><span>Play Store · Steam · Epic · Nouvelle-Calédonie</span><span><a href="https://tv.zimb.app">Streaming NC →</a></span></div>
+    <div class="titre-plat"><h1>Jeux</h1><div class="plats" role="tablist" aria-label="Plateforme" id="plats"></div></div>
+    <p class="meta" id="meta">Chargement…</p>
+  </div>
+</header>
+
+<nav class="controls" aria-label="Filtres">
+  <div class="wrap">
+    <div class="row1">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <button class="ftoggle" id="ftoggle" aria-expanded="false" aria-controls="fpanel">Filtres</button>
+    </div>
+    <div class="fpanel" id="fpanel">
+      <div class="search"><label for="q">Chercher</label><input id="q" type="search" placeholder="titre, éditeur, genre…" autocomplete="off"></div>
+    <div class="frow">
+      <div class="fgroup" id="f-nc"><span class="k">En NC</span></div>
+      <div class="fgroup" id="f-prix"><span class="k">Prix</span></div>
+      <div class="fgroup" id="f-tri"><span class="k">Tri</span></div>
+      <div class="fgroup"><span class="k">Genre</span><select id="f-genre" aria-label="Genre"><option value="">Tous</option></select></div>
+    </div>
+    <div class="styles ferme" id="f-styles"></div>
+    </div>
+  </div>
+</nav>
+
+<main><div class="wrap"><div class="prog" id="prog"></div></div></main>
+
+<footer>
+  <div class="wrap">
+    <p>Les jeux viennent de la base <a href="https://www.igdb.com">IGDB</a> (dates de sortie Android, phases d'accès anticipé, de bêta et d'alpha) et de la liste « Nouveaux jeux » du Play Store. Chaque jeu est ensuite ouvert sur sa fiche Play Store de Nouvelle-Calédonie pour savoir s'il y est proposé. Mise à jour chaque matin.</p>
+    <p>« Promos » : baisses de prix d'au moins 20 % sur Steam (meilleures ventes et offres en vedette), prix relevés pour la Nouvelle-Calédonie, avec la date de fin annoncée par Steam. Le début est le jour où la promotion a été repérée.</p>
+    <p>« Offerts PC » : jeux payants en temps normal, offerts à garder pour une durée limitée sur l'Epic Games Store et Steam, prix relevés pour la Nouvelle-Calédonie. Les jeux gratuits en permanence n'y figurent pas. Relevé toutes les 6 heures.</p>
+    <p>« Accès anticipé » : le jeu est jouable mais pas terminé, il évolue avec les retours des joueurs. Un jeu peut être en accès anticipé sur PC et sorti sur Android : seule la phase Android compte ici.</p>
+  </div>
+</footer>
+
+<div class="status"><div class="wrap" id="status">…</div></div>
+
+<script>
+const PAGE = 40;
+const PHASES = { acces_anticipe: "Accès anticipé", beta: "Bêta", alpha: "Alpha", test: "En test", sortie: "Sortie", nouveaute_play: "Nouveauté Play", offert: "Offert", promo: "Promo" };
+const PLATS = [["android", "Android"], ["pc", "PC"]];
+const TOUS_TABS = [
+  { plat: "android", id: "test", lbl: "Accès anticipé", court: "Anticipé", f: j => ["acces_anticipe", "beta", "alpha", "test"].includes(j.phase) && !j.a_venir },
+  { plat: "android", id: "nouv", lbl: "Nouveautés", court: "Sorties", f: j => ["sortie", "nouveaute_play"].includes(j.phase) && !j.a_venir },
+  { plat: "android", id: "bientot", lbl: "Bientôt", f: j => j.a_venir },
+  { plat: "pc", id: "pc-sorties", lbl: "Sorties de la semaine", court: "Sorties", f: j => !["offert", "promo"].includes(j.phase) },
+  { plat: "pc", id: "promos", lbl: "Promos", f: j => j.phase === "promo" },
+  { plat: "pc", id: "offerts", lbl: "Offerts", f: j => j.phase === "offert" },
+];
+let TABS = [];
+const NC = [["oui", "Disponibles"], ["tous", "Tous"], ["non", "Absents"]];
+const PRIX = [["tous", "Tous"], ["gratuit", "Gratuits"], ["payant", "Payants"]];
+const TRI = [["date", "Date"], ["note", "Note"], ["pop", "Popularité"]];
+
+const st = { plat: "android", tab: "test", nc: "oui", prix: "tous", tri: "date", genre: "", q: "", n: PAGE, open: new Set(), styles: new Set(), stylesOuverts: false };
+let STYLES = [];
+try { const s = JSON.parse(localStorage.getItem("play-filtres") || "{}"); for (const k of ["plat", "tab", "nc", "prix", "tri"]) if (s[k]) st[k] = s[k]; } catch (e) {}
+const save = () => { try { localStorage.setItem("play-filtres", JSON.stringify({ plat: st.plat, tab: st.tab, nc: st.nc, prix: st.prix, tri: st.tri })); } catch (e) {} };
+
+let JEUX = [], DATA = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
+const genreDe = j => j.genre || (j.igdb_genres || [])[0] || "";
+
+function opts(el, list, key) {
+  el.querySelectorAll(".opt").forEach(b => b.remove());
+  for (const [v, l] of list) {
+    const b = document.createElement("button");
+    b.className = "opt"; b.setAttribute("aria-pressed", st[key] === v);
+    b.innerHTML = `<span class="l">${l}</span>`;
+    b.onclick = () => { st[key] = v; st.n = PAGE; save(); render(); };
+    el.appendChild(b);
+  }
+}
+
+function filtre(liste, sansNC) {
+  const q = norm(st.q);
+  return liste.filter(j =>
+    (sansNC || st.plat === "pc" || st.nc === "tous" || (st.nc === "oui") === j.dispo_nc) &&
+    (st.prix === "tous" || (st.prix === "gratuit" ? !j.prix : j.prix > 0)) &&
+    (!st.genre || genreDe(j) === st.genre) &&
+    (!st.styles.size || (j.styles || []).some(x => st.styles.has(x))) &&
+    (!q || norm([j.titre, j.editeur, genreDe(j), j.pkg, ...(j.styles || [])].join(" ")).includes(q)));
+}
+
+function tri(l) {
+  if (st.tab === "promos") {  // date : les promotions qui finissent le plus tôt d'abord ; note : avis ; popularité : nombre d'avis
+    const by = { date: (a, b) => String(a.fin || "9").localeCompare(String(b.fin || "9")) || b.remise - a.remise,
+      note: (a, b) => (b.avis_pct || 0) - (a.avis_pct || 0), pop: (a, b) => (b.avis_total || 0) - (a.avis_total || 0) }[st.tri];
+    return l.slice().sort(by);
+  }
+  if (st.tab === "offerts") return l.slice().sort((a, b) => (a.a_venir - b.a_venir) || String(a.date_tri).localeCompare(String(b.date_tri)));
+  const by = {
+    date: (a, b) => st.tab === "bientot" ? (a.date || "9").localeCompare(b.date || "9") : (b.date || b.vu_le || "").localeCompare(a.date || a.vu_le || ""),
+    note: (a, b) => (b.note || 0) - (a.note || 0) || (b.votes || 0) - (a.votes || 0),
+    pop: (a, b) => (b.installs_n || 0) - (a.installs_n || 0),
+  }[st.tri];
+  return l.slice().sort(by);
+}
+
+function prixTxt(j) {
+  if (j.phase === "promo") {
+    const f = v => v.toLocaleString("fr-FR", { style: "currency", currency: j.devise || "EUR" });
+    return `${f(j.prix)} au lieu de ${f(j.prix_initial)}`;
+  }
+  if (j.phase === "offert") return "Gratuit au lieu de " + j.prix_normal.toLocaleString("fr-FR", { style: "currency", currency: j.devise || "USD" });
+  if (j.boutique === "Steam" && j.phase !== "offert") {
+    if (!j.prix) return "Gratuit";
+    const p = j.prix.toLocaleString("fr-FR", { style: "currency", currency: j.devise || "EUR" });
+    return j.remise ? `${p} (−${j.remise} %)` : p;
+  }
+  if (!j.prix) return j.achats_integres ? "Gratuit · achats intégrés" : "Gratuit";
+  return j.prix.toLocaleString("fr-FR", { style: "currency", currency: j.devise || "USD" });
+}
+
+const PREUVES = { description: "annoncé dans la description", sans_avis: "pas encore d'avis publics sur le Play Store" };
+function preuve(j) {
+  if ((j.preuves || []).length) return ` <span class="why">· ${esc(j.preuves.map(p => PREUVES[p] || p).join(", "))}</span>`;
+  if (j.igdb_disait) return ` <span class="why">· IGDB le donne encore en ${esc((PHASES[j.igdb_disait] || j.igdb_disait).toLowerCase())}, mais il a des avis publics sur le Play Store</span>`;
+  return "";
+}
+// Fiche du jeu (f/<slug>/), même règle que fiches.slug() : « steam:42 » → « steam-42 ».
+const ficheDe = j => `f/${String(j.pkg).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "")}/`;
+function entry(j) {
+  const open = st.open.has(j.pkg);
+  const play = j.lien || `https://play.google.com/store/apps/details?id=${encodeURIComponent(j.pkg)}`;
+  const resume = j.description || j.resume || j.igdb_resume || "";
+  const ph = PHASES[j.phase] || j.phase;
+  const quand = ["offert", "promo"].includes(j.phase) ? j.quand : j.date ? (j.a_venir ? "prévu le " : (j.phase === "sortie" ? "sorti le " : "depuis le ")) + fmtDate(j.date) : "repéré le " + fmtDate(j.vu_le);
+  const stamp = j.phase === "promo" ? `<span class="stamp s-ok">−${j.remise} %</span>` : j.boutique === "Steam" && j.phase !== "offert" ? `<span class="stamp s-ok">Steam</span>` : j.phase === "offert" ? `<span class="stamp ${j.a_venir ? "s-wait" : "s-ok"}">${j.a_venir ? "Bientôt" : "Offert"}</span>` : j.dispo_nc ? `<span class="stamp s-ok">Dispo NC</span>` : `<span class="stamp s-ko">Pas en NC</span>`;
+  const ic = j.image ? `<img src="${esc(j.image)}" alt="" loading="lazy" width="96" height="96">` : j.icone ? `<img src="${esc(j.icone)}=w192-h192" alt="" loading="lazy" width="96" height="96">` : esc((j.titre || "?")[0]);
+  return `<article class="entry${open ? " open" : ""}" data-pkg="${esc(j.pkg)}">
+    <a class="icon" href="${esc(ficheDe(j))}" aria-hidden="true" tabindex="-1">${ic}</a>
+    <div class="text">
+      <div class="eyebrow"><span class="ph ${j.phase === "sortie" || j.phase === "nouveaute_play" ? "sortie" : ""}">${esc(ph)}</span> · ${esc(quand)}${preuve(j)}</div>
+      <h2 class="t"><a href="${esc(ficheDe(j))}">${esc(j.titre)}</a></h2>
+      <p class="sub">${esc([j.editeur, genreDe(j)].filter(Boolean).join(" · "))}</p>
+      ${(j.styles || []).length ? `<p class="tagl">${j.styles.map(x => `<button data-style="${esc(x)}" class="${st.styles.has(x) ? "on" : ""}">${esc(x)}</button>`).join("")}</p>` : ""}
+      ${resume ? `<p class="resume">${esc(open ? resume : (j.resume || resume))}</p>` : ""}
+      ${resume || (j.captures || []).length ? `<button class="more" data-more>${open ? "Replier" : "Lire la suite"}</button>` : ""}
+      ${open && (j.captures || []).length ? `<div class="shots">${j.captures.map(u => `<img src="${esc(u)}=h360" alt="" loading="lazy">`).join("")}</div>` : ""}
+      <p class="links"><a href="${play}" target="_blank" rel="noopener">${esc(j.boutique || "Play Store")}</a>${j.igdb_url ? `<a href="${esc(j.igdb_url)}" target="_blank" rel="noopener">IGDB</a>` : ""}</p>
+    </div>
+    <div class="margin">
+      ${stamp}
+      ${j.avis_pct != null ? `<span class="note">${j.avis_pct} % positifs</span><span class="small">${esc(j.avis_txt || "")} · ${(j.avis_total || 0).toLocaleString("fr-FR")} avis</span>` : j.note ? `<span class="note">★ ${j.note.toLocaleString("fr-FR")}</span>` : ""}
+      ${j.installs ? `<span class="small">${esc(j.installs)} installations</span>` : ""}
+      <span class="small">${esc(prixTxt(j))}</span>
+    </div>
+  </article>`;
+}
+
+function renderStyles(base) {
+  // compte de chaque style parmi les jeux qui passent les autres filtres
+  const sel = st.styles; st.styles = new Set();
+  const pool = filtre(base); st.styles = sel;
+  const n = {}; for (const j of pool) for (const x of j.styles || []) n[x] = (n[x] || 0) + 1;
+  const liste = STYLES.filter(x => n[x] || sel.has(x)).sort((a, b) => (n[b] || 0) - (n[a] || 0));
+  const el = $("f-styles");
+  el.classList.toggle("ferme", !st.stylesOuverts);
+  el.innerHTML = `<span class="k">Styles</span>` + liste.map(x =>
+    `<button class="opt" aria-pressed="${sel.has(x)}" data-style="${esc(x)}"><span class="l">${esc(x)}</span><span class="c">${n[x] || 0}</span></button>`).join("") +
+    (liste.length > 8 ? `<button class="plus" data-plus>${st.stylesOuverts ? "moins" : "+ " + (liste.length - 8) + " styles"}</button>` : "") +
+    (sel.size ? `<button class="raz" data-raz>effacer</button>` : "");
+}
+function basculeStyle(x) { st.styles.has(x) ? st.styles.delete(x) : st.styles.add(x); st.n = PAGE; render(); }
+$("f-styles").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.style) basculeStyle(b.dataset.style);
+  else if (b.dataset.raz !== undefined) { st.styles.clear(); st.n = PAGE; render(); }
+  else if (b.dataset.plus !== undefined) { st.stylesOuverts = !st.stylesOuverts; render(); }
+});
+
+function render() {
+  $("plats").innerHTML = PLATS.map(([v, l]) => `<button class="plat-b" role="tab" aria-selected="${st.plat === v}" data-plat="${v}">${l}<span class="n">${JEUX.filter(j => j.plateforme === v && !j.a_venir).length}</span></button>`).join("");
+  $("plats").querySelectorAll(".plat-b").forEach(b => b.onclick = () => { if (st.plat === b.dataset.plat) return; st.plat = b.dataset.plat; st.tab = TOUS_TABS.find(t => t.plat === st.plat).id; st.n = PAGE; st.styles.clear(); save(); render(); });
+  TABS = TOUS_TABS.filter(t => t.plat === st.plat).map(t => ({ ...t, f: (f => j => j.plateforme === st.plat && f(j))(t.f) }));
+  if (!TABS.some(t => t.id === st.tab)) st.tab = TABS[0].id;
+  $("f-nc").style.display = st.plat === "pc" ? "none" : "";
+  const tab = TABS.find(t => t.id === st.tab) || TABS[0];
+  // onglets avec leur compte (selon les filtres en cours)
+  $("tabs").innerHTML = TABS.map(t => `<button class="tab" role="tab" aria-selected="${t.id === st.tab}" data-tab="${t.id}"><span class="lbl">${t.court ? `<span class="long">${t.lbl}</span><span class="court">${t.court}</span>` : t.lbl}</span> <span class="n">${filtre(JEUX.filter(t.f)).length}</span></button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { st.tab = b.dataset.tab; st.n = PAGE; save(); render(); });
+  const base = JEUX.filter(tab.f);
+  const cNC = { oui: base.filter(j => j.dispo_nc).length, tous: base.length, non: base.filter(j => !j.dispo_nc).length };
+  opts($("f-nc"), NC.map(([v, l]) => [v, `${l} <span class="c">${cNC[v]}</span>`]), "nc");
+  opts($("f-prix"), PRIX, "prix");
+  opts($("f-tri"), TRI, "tri");
+  renderStyles(base);
+  majToggle();
+  const l = tri(filtre(base));
+  const prog = $("prog");
+  if (!l.length) {
+    prog.innerHTML = `<div class="empty"><h2>Rien ici</h2><p>${st.nc === "oui" && cNC.non ? `Aucun jeu disponible en NC avec ces filtres, mais ${cNC.non} absent${cNC.non > 1 ? "s" : ""} du Play Store calédonien. ` : ""}Essayez d'élargir les filtres.</p></div>`;
+    return;
+  }
+  prog.innerHTML = l.slice(0, st.n).map(entry).join("") +
+    (l.length > st.n ? `<div class="more-row"><button class="btn" id="plus">Voir plus · <span class="num">${l.length - st.n}</span></button></div>` : "");
+  const plus = $("plus"); if (plus) plus.onclick = () => { st.n += PAGE; render(); };
+}
+
+$("prog").addEventListener("click", e => {
+  const s = e.target.closest("[data-style]"); if (s) { basculeStyle(s.dataset.style); return; }
+  const b = e.target.closest("[data-more]"); if (!b) return;
+  const pkg = b.closest(".entry").dataset.pkg;
+  st.open.has(pkg) ? st.open.delete(pkg) : st.open.add(pkg);
+  render();
+});
+$("ftoggle").addEventListener("click", () => {
+  const c = document.querySelector(".controls"), o = !c.classList.contains("ouvert");
+  c.classList.toggle("ouvert", o); $("ftoggle").setAttribute("aria-expanded", o);
+});
+function majToggle() {
+  const n = (st.nc !== "oui") + (st.prix !== "tous") + (st.tri !== "date") + !!st.genre + !!st.q + st.styles.size;
+  $("ftoggle").innerHTML = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"></path></svg><span class="ft-l">Filtres</span>` + (n ? ` <span class="num">${n}</span>` : "");
+  $("ftoggle").setAttribute("aria-label", n ? `Filtres, ${n} actif${n > 1 ? "s" : ""}` : "Filtres");
+}
+$("q").addEventListener("input", e => { st.q = e.target.value; st.n = PAGE; render(); });
+$("f-genre").addEventListener("change", e => { st.genre = e.target.value; st.n = PAGE; render(); });
+
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const jourNC = iso => { const d = new Date(new Date(iso).toLocaleString("en-US", { timeZone: "Pacific/Noumea" })); return `${d.getDate()} ${MOIS[d.getMonth()]} à ${d.getHours()} h`; };
+function versJeu(o) {  // un jeu offert (offerts.json) au format des fiches de la page
+  const a_venir = o.statut === "a_venir";
+  return { pkg: o.id, phase: "offert", a_venir, titre: o.titre, editeur: o.editeur, genre: "PC · " + o.boutique, boutique: o.boutique,
+    image: o.image, lien: o.lien, description: o.description, resume: o.description, dispo_nc: true, prix: 0,
+    prix_normal: o.prix_normal, devise: o.devise, date: (o.debut || o.vu_le || "").slice(0, 10), vu_le: o.vu_le,
+    date_tri: a_venir ? o.debut : (o.fin || "9"),
+    quand: a_venir ? "à partir du " + jourNC(o.debut) : o.fin ? "jusqu'au " + jourNC(o.fin) : (o.fin_texte || "pour une durée limitée") };
+}
+function versSteam(j) {  // une sortie Steam (sorties_pc.json) au format des fiches de la page
+  return { ...j, pkg: j.id, plateforme: "pc", boutique: "Steam", phase: j.acces_anticipe ? "acces_anticipe" : "sortie", dispo_nc: true,
+    icone: null, note: j.avis_pct != null ? j.avis_pct / 20 : null, installs_n: j.avis_total || 0 };
+}
+function versPromo(p) {  // une baisse de prix Steam (promos_pc.json) au format des fiches de la page
+  return { ...p, pkg: "promo:" + p.id, plateforme: "pc", phase: "promo", dispo_nc: true, icone: null, genre: "PC · Steam",
+    date: p.debut, note: p.avis_pct != null ? p.avis_pct / 20 : null, installs_n: p.avis_total || 0,
+    quand: "−" + p.remise + " % " + (p.fin ? (String(p.fin).length > 10 ? "jusqu'au " + jourNC(p.fin) : "jusqu'au " + new Date(p.fin + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })) : "durée non indiquée")
+      + " · vu depuis le " + new Date(p.debut + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) };
+}
+const facultatif = f => fetch(f, { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+Promise.all([fetch("jeux_nc.json", { cache: "no-cache" }).then(r => r.json()), facultatif("offerts.json"), facultatif("sorties_pc.json"), facultatif("promos_pc.json")]).then(([d, off, pc, pr]) => {
+  DATA = d;
+  JEUX = (d.jeux || []).map(j => ({ ...j, plateforme: "android" }))
+    .concat((pc.jeux || []).map(versSteam), (pr.promos || []).map(versPromo), (off.offerts || []).map(o => ({ ...versJeu(o), plateforme: "pc" })));
+  STYLES = [...new Set([...(d.styles || []), ...(pc.styles || [])])]; if (!STYLES.length) STYLES = [...new Set(JEUX.flatMap(j => j.styles || []))];
+  const genres = [...new Set(JEUX.filter(j => j.phase !== "offert").map(genreDe).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  $("f-genre").insertAdjacentHTML("beforeend", genres.map(g => `<option>${esc(g)}</option>`).join(""));
+  const maj = new Date(d.maj);
+  $("meta").innerHTML = `Android : accès anticipé et nouveautés vérifiés sur le Play Store calédonien, <b>${d.dispo_nc}</b> jeux disponibles en NC · PC : sorties Steam de la semaine et jeux offerts`;
+  const android = JEUX.filter(j => j.plateforme === "android");
+  const nTest = android.filter(TOUS_TABS[0].f).length, nNouv = android.filter(TOUS_TABS[1].f).length;
+  $("status").innerHTML = `<span class="lab">Mis à jour</span><b>${maj.toLocaleString("fr-FR", { timeZone: "Pacific/Noumea", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b><span class="sep">·</span><span class="lab">Accès anticipé</span><b>${nTest}</b><span class="sep">·</span><span class="lab">Nouveautés</span><b>${nNouv}</b><span class="sep">·</span><span class="lab">Absents en NC</span><b>${d.total - d.dispo_nc}</b><span class="sep">·</span><span class="lab">Sorties PC</span><b>${(pc.jeux || []).length}</b><span class="sep">·</span><span class="lab">Promos PC</span><b>${(pr.promos || []).length}</b><span class="sep">·</span><span class="lab">Offerts PC</span><b>${(off.offerts || []).filter(o => o.statut === "en_cours").length}</b>`;
+  render();
+}).catch(() => { $("meta").textContent = "Impossible de charger la liste des jeux."; });
+</script>
+</body>
+</html>

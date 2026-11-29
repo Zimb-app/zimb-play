@@ -1,0 +1,11 @@
+_site/
+__pycache__/
+*.pyc
+igdb.env
+# état des relevés : dans la base zimb, jamais dans Git
+jeux_nc.json
+etat_jeux.json
+sorties_pc.json
+offerts.json
+promos_pc.json
+videos_jeux.json
