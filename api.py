@@ -386,7 +386,7 @@ def ecrire(donnees=None):
     a, m, sup = r["ajouts"], r["modifs"], r["suppressions"]
     index["revision"] = rev
     sections, infos = sections_fiche(maj)
-    ecr, sup_f = fiches.publier(SORTIE, SITE, "Jeux NC", elements, sections=sections, infos=infos, couleur="#047857",
+    ecr, sup_f = fiches.publier(SORTIE, SITE, "Jeux NC", elements, sections=sections, infos=infos, categorie="play",
                                 mention='Jeux : <a href="https://www.igdb.com" rel="noopener">IGDB.com</a>, Google Play, Steam, Epic Games Store. '
                                         "Noms, images et vidéos appartiennent à leurs éditeurs.")
     print(f"Fiches : {ecr} fichiers écrits, {sup_f} supprimés")
